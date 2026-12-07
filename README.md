@@ -1,93 +1,97 @@
 # Devour Mod Manifest v1
 
-Мод Devour — публичный GitHub-репозиторий с файлом `devour-mod.json` в корне
-ветки по умолчанию. Манифест связывает имена инструментов с операциями приложения.
-В v1 можно поставить мод, предоставляющий MCP-сервер, или пакет дополнительных
-инструментов для активного MCP-мода.
+English · [Русский](README.ru.md)
 
-Формальная схема — [`contracts/devour-mod.schema.json`](contracts/devour-mod.schema.json).
-Она использует JSON Schema Draft 2020-12. Дополнительные ограничения клиента
-на загрузку и применение описаны ниже.
-[Спецификация JSON Schema](https://json-schema.org/draft/2020-12)
+A Devour mod is a public GitHub repository with a `devour-mod.json` file at the
+root of its default branch. The manifest maps tool names to operations provided
+by Devour. In v1, a mod can provide an MCP server or add tools to the active
+MCP server mod.
 
-## Установка и обновление
+The [manifest schema](contracts/devour-mod.schema.json) uses JSON Schema Draft
+2020-12. The sections below describe the additional limits enforced by Devour.
+[JSON Schema specification](https://json-schema.org/draft/2020-12)
 
-1. Поместите манифест в корень ветки по умолчанию публичного репозитория.
-2. Откройте **Настройки → Моды**, вставьте `https://github.com/owner/repo` и нажмите
-   **Установить или обновить мод**. Принимается также суффикс `.git` и завершающий `/`.
-3. Для обновления снова укажите URL этого репозитория. Чтобы убрать мод,
-   нажмите **Удалить** рядом с его именем.
+## Installation and updates
 
-Devour приводит имя владельца и репозитория к нижнему регистру и использует пару
-`owner/repo` как идентификатор установки. По этой паре клиент читает
-`GET /repos/{owner}/{repo}/contents/devour-mod.json` на `api.github.com`
-по HTTPS с проверкой TLS. Поддерживаемый GitHub-ответ — HTTP 200 и объект
-Contents API с `type: "file"`, `path: "devour-mod.json"` и `encoding: "base64"`.
-Размер декодированных байтов должен совпасть с `size`, а SHA-1 их Git blob —
-с `sha`. Devour хранит этот SHA как ревизию установленного манифеста.
-[Контракт GitHub Contents API](https://docs.github.com/en/rest/repos/contents#get-repository-content)
+1. Put the manifest at the root of the default branch of a public repository.
+2. Open **Settings → Mods**, enter `https://github.com/owner/repo`, and select
+   **Install or update mod**. The URL may include a `.git` suffix and a trailing slash.
+3. Enter the same repository URL to update the mod. Select **Remove** next to
+   the mod's name to uninstall it.
 
-Лимит манифеста — 8 КиБ в UTF-8. Ответ GitHub должен помещаться менее чем в 16 КиБ.
-Запрос ограничен 15 секундами. Один пользователь может хранить до 32 установок.
-При ошибке загрузки, валидации или записи клиент сохраняет предыдущую установку.
-Успешная переустановка заменяет манифест этого репозитория, включая случай,
-когда его автор вернул более раннюю версию. Обновление запускает пользователь.
+Devour lowercases the owner and repository names and uses `owner/repo` as the
+installation ID. It requests `GET /repos/{owner}/{repo}/contents/devour-mod.json`
+from `api.github.com` over HTTPS with TLS verification. The expected response
+is HTTP 200 with a GitHub Contents API object containing `type: "file"`,
+`path: "devour-mod.json"`, and `encoding: "base64"`. The decoded byte count
+must match `size`, and the Git blob SHA-1 must match `sha`. Devour stores
+that SHA as the installed manifest's revision.
+[GitHub Contents API](https://docs.github.com/en/rest/repos/contents#get-repository-content)
 
-## Поля манифеста
+The UTF-8 manifest may be up to 8 KiB. The GitHub response must be smaller than
+16 KiB, and the request has a 15-second timeout. Each user may have up to 32
+installed mods. If a download, validation, or write fails, Devour keeps the
+previous installation. A successful reinstall replaces the manifest for that
+repository, including when its author has restored an older version. Users
+start updates themselves.
 
-| Поле | Тип | Правило |
+## Manifest fields
+
+| Field | Type | Rule |
 |---|---|---|
-| `schema` | Целое число | Версия формата. Поддерживается `1`. При несовместимом изменении формата номер увеличивается. |
-| `name` | Строка | Название в настройках. От 1 до 80 символов Unicode, минимум один непробельный символ. Управляющие и форматирующие символы категорий `Cc` и `Cf` отклоняются. |
-| `version` | Строка | Версия мода в виде `major.minor.patch`. Каждый компонент содержит от одной до девяти ASCII-цифр. |
-| `provides` | Необязательная строка | Значение `mcp` объявляет мод MCP-сервера. Если поле опущено, манифест добавляет инструменты к активному MCP-моду. |
-| `tools` | Объект | От 1 до 8 пар «имя инструмента → операция Devour». Имя начинается со строчной латинской буквы. Затем допускаются строчные латинские буквы, цифры и подчёркивания. Максимум 32 символа. |
+| `schema` | Integer | The manifest format version. Devour supports `1`. An incompatible format change requires a new version. |
+| `name` | String | Display name in Settings. It must contain 1–80 Unicode characters, including at least one non-whitespace character. Devour rejects Unicode control and format characters in categories `Cc` and `Cf`. |
+| `version` | String | The mod version in `major.minor.patch` form. Each component contains one to nine ASCII digits. |
+| `provides` | Optional string | The value `mcp` declares an MCP server mod. Omit the field for a package that adds tools to the active MCP server mod. |
+| `tools` | Object | One to eight mappings from a tool name to a Devour operation. Each name starts with a lowercase ASCII letter and contains up to 32 lowercase ASCII letters, digits, or underscores. |
 
-Неизвестные поля, версии формата и операции отклоняются. Значения `tools` —
-идентификаторы операций, исполнение которых определяет установленная версия Devour.
-Описание инструмента, схема входа и MCP-аннотации формируются клиентом.
-Все инструменты v1 принимают пустой объект аргументов `{}`.
+Devour rejects unknown fields, format versions, and operations. Each value in
+`tools` identifies an operation implemented by the installed version of Devour.
+The client supplies the tool's description, input schema, and MCP annotations.
+All v1 tools accept an empty argument object `{}`.
 
-## Операции v1
+## v1 operations
 
-| Операция | Данные или эффект |
+| Operation | Data or effect |
 |---|---|
-| `status` | Состояние VPN и готовность профиля, текущий вход, протокол и источник профиля. |
-| `catalog` | Выданные подпиской точки входа и выхода, названия групп сохранённых серверов и состояние списка выходов. |
-| `exit_check` | Источник списка выходов, признак отдельного запроса списка, регион профиля, число записей, число незаблокированных выходов с доступным входом, текущий выход и возможность выбора. |
-| `open_catalog` | Открывает вкладку **Серверы** в текущем окне и возвращает `{"opened":true}`. |
-| `route_smoke` | Сверяет текущий вход и выбранный выход с каталогом клиента. Для каждой проверки возвращает `pass`, `fail` или `not_applicable`. |
+| `status` | VPN state, profile readiness, current entry point, protocol, and profile source. |
+| `catalog` | Entry and exit points offered by the subscription, saved server group names, and exit-list status. |
+| `exit_check` | Exit-list source, whether a dedicated list request is in progress, profile region, total entries in the list, number of unlocked exits reachable through an available entry point, current exit, and whether selection is available. |
+| `open_catalog` | Opens the **Servers** tab in the current window and returns `{"opened":true}`. |
+| `route_smoke` | Compares the current entry and selected exit against the client's catalog. Each check returns `pass`, `fail`, or `not_applicable`. |
 
-В `exit_check` поле `source` принимает `operator` для основного API, `entry` для
-ответа текущего входа, `cache` для сохранённого списка, `profile` для региона из
-профиля и `saved_keys` для подключения через собственный сервер.
+The `source` field in `exit_check` uses `operator` for the main API, `entry` for a
+response from the current entry server, `cache` for a saved list, `profile` for
+the region from the profile, and `saved_keys` for a connection through a
+user-managed server.
 
-Имена в MCP имеют форму `mod_<repo-hash>_<имя>`. `repo-hash` — первые
-16 строчных шестнадцатеричных символов SHA-256 строки `owner/repo` в UTF-8.
-Точное имя для вызова возвращает `tools/list`. Ключи манифеста образуют стабильные
-имена инструментов, пока сохраняются имя репозитория и соответствующий ключ.
+MCP tool names follow `mod_<repo-hash>_<name>`. The repository hash is the first
+16 lowercase hexadecimal characters of the SHA-256 digest of the UTF-8
+`owner/repo` string. Use `tools/list` to get the exact name to call. Tool names
+stay stable while the repository ID and manifest key stay the same.
 
-## Примеры
+## Examples
 
-- [Мод Devour Agent (MCP)](examples/mcp-server/devour-mod.json) содержит
-  `"provides": "mcp"` и четыре инструмента.
-- [Пакет проверки маршрута](examples/tool-pack/devour-mod.json) добавляет
+- The [Devour Agent (MCP) mod](examples/mcp-server/devour-mod.json) declares
+  `"provides": "mcp"` and four tools.
+- The [route-check tool pack](examples/tool-pack/devour-mod.json) adds
   `route_smoke`.
 
-Чтобы создать собственный мод, откройте [Use this template](https://github.com/DevourVPN/mod-template/generate).
-Для установки примера скопируйте выбранный манифест в корень своего публичного репозитория.
+To create your own mod, open [Use this template](https://github.com/DevourVPN/mod-template/generate).
+To install an example, copy its manifest to the root of your public repository.
 
-## Подключение агента
+## Connect an agent
 
-Сначала установите MCP-мод по URL и включите переключатель **на его карточке**
-в **Настройки → Моды**. Одновременно активен один MCP-мод. Смена активного мода
-заменяет его инструменты. Инструменты установленных пакетов дополняют активный
-мод. Его выключение или удаление прекращает выдачу инструментов, в том числе
-уже подключённым клиентам при следующем запросе.
+Install the MCP mod by repository URL and enable it on its card under
+**Settings → Mods**. Devour allows one active MCP server mod at a time.
+Switching the active mod replaces its tools, and installed tool packs add
+their tools alongside them. Disabling or uninstalling the active mod stops
+tool access on the next request, including requests from connected clients.
 
-Оставьте Devour открытым. В MCP-клиенте задайте команду `devour-cli` с аргументом
-`mcp`. На Windows подойдёт абсолютный путь к установленному `devour-cli.exe`.
-На macOS запустите исполняемый файл из Devour.app с аргументом `--mcp`.
+Keep Devour open. Configure your MCP client to run `devour-cli` with the
+`mcp` argument. On Windows, you can use the full path to the installed
+`devour-cli.exe`. On macOS, use the executable inside Devour.app with
+`--mcp`.
 
 ```json
 {
@@ -100,10 +104,10 @@ Contents API с `type: "file"`, `path: "devour-mod.json"` и `encoding: "base64"
 }
 ```
 
-Devour использует MCP 2025-11-25 или 2025-06-18 через stdio. Транспорт к
-работающему приложению ограничен локальным пользователем, а в Windows — также
-текущим сеансом. `initialize` проверяет наличие включённого мода. Если он выключен
-или приложение закрыто, клиент получает JSON-RPC ошибку `-32001`.
-После добавления пакета повторите `tools/list` или переподключите MCP-клиент,
-чтобы обновить обнаруженные им инструменты.
-[Спецификация MCP stdio](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [Инструменты MCP](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+Devour supports MCP 2025-11-25 and 2025-06-18 over stdio. Access to the running
+app is limited to the local user and, on Windows, to the current session.
+The `initialize` request checks for an enabled MCP mod. If Devour is closed
+or the mod is disabled, the client receives JSON-RPC error `-32001`.
+After installing a tool pack, call `tools/list` again or reconnect the MCP
+client to refresh its tool list.
+[MCP stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [MCP tools](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
