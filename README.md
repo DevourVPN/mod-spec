@@ -1,11 +1,12 @@
-# Devour Mod Manifest v1
+# Devour Mod Manifest
 
 English · [Русский](README.ru.md)
 
 A Devour mod is a public GitHub repository with a `devour-mod.json` file at the
 root of its default branch. The manifest maps tool names to operations provided
 by Devour. In v1, a mod can provide an MCP server or add tools to the active
-MCP server mod.
+MCP server mod. Desktop mods can provide a panel rendered by Devour using the
+[v4 panel contract](PANEL.md).
 
 The [manifest schema](contracts/devour-mod.schema.json) uses JSON Schema Draft
 2020-12. The sections below describe the additional limits enforced by Devour.
